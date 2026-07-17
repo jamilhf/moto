@@ -1,0 +1,115 @@
+{
+  "info": {
+    "_postman_id": "f4034ecb-044f-487d-b376-bc55a91f6350",
+    "name": "Moto API",
+    "description": "Local QA checks for Moto authentication and FastAPI endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "api_base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "supabase_url", "value": "https://YOUR_PROJECT_REF.supabase.co" },
+    { "key": "supabase_publishable_key", "value": "" },
+    { "key": "test_email", "value": "" },
+    { "key": "test_password", "value": "" },
+    { "key": "access_token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "url": "{{api_base_url}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.eql({ status: 'ok' });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Supabase - password login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{supabase_publishable_key}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\"\n}"
+            },
+            "url": "{{supabase_url}}/auth/v1/token?grant_type=password"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns an access token', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('access_token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /v1/me - authenticated",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{api_base_url}}/v1/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns the authenticated identity', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json()).to.have.property('id');",
+                  "pm.expect(pm.response.json().role).to.eql('authenticated');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /v1/me - missing token",
+          "request": {
+            "method": "GET",
+            "url": "{{api_base_url}}/v1/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejects an unauthenticated request', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

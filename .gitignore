@@ -1,0 +1,13 @@
+# Environment files contain credentials and must stay local.
+.env
+.env.*
+!.env.example
+
+# Local Python environments and caches.
+backend/.venv/
+backend/.pytest_cache/
+backend/__pycache__/
+
+# Local JavaScript dependencies and Expo state.
+mobile/node_modules/
+mobile/.expo/
